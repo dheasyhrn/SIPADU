@@ -1,0 +1,32 @@
+
+:root {
+  font-family: Arial, sans-serif;
+  color: #263445;
+  background: #ffffff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  display: block;
+  background: #ffffff;
+}
+
+button,
+input {
+  font-family: inherit;
+}
