@@ -1634,3 +1634,34 @@ footer {
 .riwayat-buat-button:active {
   background: #f2d58f;
 }
+.profile-detail input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #dce5e3;
+  border-radius: 8px;
+  background-color: #f8faf9;
+  color: #333;
+  font-size: 14px;
+  font-family: inherit;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.profile-detail input:focus {
+  border-color: #168b78;
+  background-color: #ffffff;
+}
+
+.profile-detail input:hover {
+  border-color: #168b78;
+}
+/* Judul Daftar dan Login di dalam form */
+.auth-card h2 {
+  text-align: center;
+  width: 100%;
+}
+
+/* Keterangan di bawah judul */
+.auth-card > p {
+  text-align: center;
+}

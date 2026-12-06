@@ -20,6 +20,11 @@ function App() {
   const [sidebarTerbuka, setSidebarTerbuka] = useState(true)
   const [dropdownProfil, setDropdownProfil] = useState(false)
 
+  // State untuk edit nama profil
+  const [namaProfil, setNamaProfil] = useState('')
+  const [pesanProfil, setPesanProfil] = useState('')
+  const [loadingProfil, setLoadingProfil] = useState(false)
+
   const [kategori, setKategori] = useState([])
   const [pengaduan, setPengaduan] = useState([])
   const [jumlah, setJumlah] = useState({
@@ -84,6 +89,7 @@ function App() {
     } else {
       setHalaman('dashboard-masyarakat')
       setNamaPelapor(pengguna.user_metadata?.nama_lengkap || '')
+      setNamaProfil(pengguna.user_metadata?.nama_lengkap || '')
     }
   }
 
@@ -181,7 +187,45 @@ function App() {
     setDetailPengaduan(null)
     setEditPengaduanId(null)
     setPengaduan([])
+    setNamaProfil('')
+    setPesanProfil('')
     setHalaman('beranda')
+  }
+
+  // Mengubah nama profil masyarakat
+  const handleSimpanNamaProfil = async (e) => {
+    e.preventDefault()
+
+    if (!namaProfil.trim()) {
+      setPesanProfil('Nama tidak boleh kosong.')
+      return
+    }
+
+    if (!user) {
+      setPesanProfil('Silakan login kembali.')
+      return
+    }
+
+    setLoadingProfil(true)
+    setPesanProfil('')
+
+    const { data, error } = await supabase.auth.updateUser({
+      data: {
+        nama_lengkap: namaProfil.trim()
+      }
+    })
+
+    setLoadingProfil(false)
+
+    if (error) {
+      setPesanProfil('Nama gagal diperbarui: ' + error.message)
+      return
+    }
+
+    // Memperbarui data pengguna di aplikasi
+    setUser(data.user)
+    setNamaProfil(data.user.user_metadata?.nama_lengkap || '')
+    setPesanProfil('Nama profil berhasil diperbarui!')
   }
 
   // Mengambil kategori
@@ -308,20 +352,20 @@ function App() {
     let error
 
     if (editPengaduanId) {
-  let query = supabase
-    .from('pengaduan')
-    .update(dataPengaduan)
-    .eq('id', editPengaduanId)
+      let query = supabase
+        .from('pengaduan')
+        .update(dataPengaduan)
+        .eq('id', editPengaduanId)
 
-  if (role === 'masyarakat') {
-    query = query
-      .eq('user_id', user.id)
-      .eq('status', 'Menunggu')
-  }
+      if (role === 'masyarakat') {
+        query = query
+          .eq('user_id', user.id)
+          .eq('status', 'Menunggu')
+      }
 
-  const hasil = await query
-  error = hasil.error
-} else {
+      const hasil = await query
+      error = hasil.error
+    } else {
       const hasil = await supabase
         .from('pengaduan')
         .insert({
@@ -360,18 +404,13 @@ function App() {
     setFoto(null)
 
     if (role === 'admin') {
-  await ambilSemuaPengaduan()
-  setMenuAktif('Data Pengaduan')
-} else {
-  if (role === 'admin') {
-  await ambilSemuaPengaduan()
-  setMenuAktif('Data Pengaduan')
-} else {
-  await ambilPengaduan()
-  setMenuAktif('Riwayat Pengaduan')
-}
+      await ambilSemuaPengaduan()
+      setMenuAktif('Data Pengaduan')
+    } else {
+      await ambilPengaduan()
+      setMenuAktif('Riwayat Pengaduan')
+    }
   }
-}
 
   // Memulai proses edit pengaduan
   const mulaiEditPengaduan = (item) => {
@@ -406,37 +445,37 @@ function App() {
     setPesanPengaduan('')
   }
 
-   // Memulai edit pengaduan oleh admin
-const mulaiEditPengaduanAdmin = (item) => {
-  setEditPengaduanId(item.id)
-  setNamaPelapor(item.nama_pelapor || '')
-  setAlamatPelapor(item.alamat_pelapor || '')
-  setLokasiKejadian(item.lokasi_kejadian || '')
-  setKategoriId(item.kategori_id || '')
-  setDeskripsi(item.deskripsi || '')
-  setFoto(null)
-  setPesanPengaduan('')
+  // Memulai edit pengaduan oleh admin
+  const mulaiEditPengaduanAdmin = (item) => {
+    setEditPengaduanId(item.id)
+    setNamaPelapor(item.nama_pelapor || '')
+    setAlamatPelapor(item.alamat_pelapor || '')
+    setLokasiKejadian(item.lokasi_kejadian || '')
+    setKategoriId(item.kategori_id || '')
+    setDeskripsi(item.deskripsi || '')
+    setFoto(null)
+    setPesanPengaduan('')
 
-  setDetailPengaduan(null)
-  setMenuAktif('Form Pengaduan Admin')
-  ambilKategori()
-}
+    setDetailPengaduan(null)
+    setMenuAktif('Form Pengaduan Admin')
+    ambilKategori()
+  }
 
-// Menambahkan pengaduan oleh admin
-const tambahPengaduanAdmin = () => {
-  setEditPengaduanId(null)
-  setNamaPelapor('')
-  setAlamatPelapor('')
-  setLokasiKejadian('')
-  setKategoriId('')
-  setDeskripsi('')
-  setFoto(null)
-  setPesanPengaduan('')
-  setDetailPengaduan(null)
+  // Menambahkan pengaduan oleh admin
+  const tambahPengaduanAdmin = () => {
+    setEditPengaduanId(null)
+    setNamaPelapor('')
+    setAlamatPelapor('')
+    setLokasiKejadian('')
+    setKategoriId('')
+    setDeskripsi('')
+    setFoto(null)
+    setPesanPengaduan('')
+    setDetailPengaduan(null)
 
-  setMenuAktif('Form Pengaduan Admin')
-  ambilKategori()
-}
+    setMenuAktif('Form Pengaduan Admin')
+    ambilKategori()
+  }
 
   // Menghapus pengaduan milik masyarakat
   const hapusPengaduanMasyarakat = async (item) => {
@@ -654,7 +693,7 @@ const tambahPengaduanAdmin = () => {
                 setHalaman('register')
               }}
             >
-              Daftar
+            Daftar
             </button>
 
             <button
@@ -763,7 +802,7 @@ const tambahPengaduanAdmin = () => {
         <section className="auth-section">
           <div className="auth-card">
             <h2>Daftar</h2>
-            <p>Buat akun untuk mulai menyampaikan pengaduan.</p>
+            <p>Buat akun untuk mulai menyampaikan pengaduan</p>
 
             <form onSubmit={handleRegister}>
               <label>Nama Lengkap</label>
@@ -823,7 +862,7 @@ const tambahPengaduanAdmin = () => {
         <section className="auth-section">
           <div className="auth-card">
             <h2>Login</h2>
-            <p>Masuk untuk menggunakan layanan SIPADU.</p>
+            <p>Masuk untuk menggunakan layanan SIPADU</p>
 
             <form onSubmit={handleLogin}>
               <label>Email</label>
@@ -984,6 +1023,8 @@ const tambahPengaduanAdmin = () => {
                     <button
                       onClick={() => {
                         setMenuAktif('Profil Saya')
+                        setNamaProfil(namaPengguna)
+                        setPesanProfil('')
                         setDetailPengaduan(null)
                         setDropdownProfil(false)
                       }}
@@ -1015,15 +1056,15 @@ const tambahPengaduanAdmin = () => {
                         Kelurahan Serua dan pantau perkembangannya melalui SIPADU
                       </p>
                       <button
-  className="riwayat-buat-button"
-  onClick={() => {
-    setEditPengaduanId(null)
-    setMenuAktif('Buat Pengaduan')
-    ambilKategori()
-  }}
->
-  + Buat Pengaduan
-</button>
+                        className="riwayat-buat-button"
+                        onClick={() => {
+                          setEditPengaduanId(null)
+                          setMenuAktif('Buat Pengaduan')
+                          ambilKategori()
+                        }}
+                      >
+                        + Buat Pengaduan
+                      </button>
                     </div>
                     <div className="welcome-illustration">📢</div>
                   </div>
@@ -1082,11 +1123,11 @@ const tambahPengaduanAdmin = () => {
                 </>
               )}
 
-              {/* FORM MASYARAKAT */}
+              {/* FORM MASYARAKAT DAN ADMIN */}
               {(
-  (role === 'masyarakat' && menuAktif === 'Buat Pengaduan') ||
-  (role === 'admin' && menuAktif === 'Form Pengaduan Admin')
-) && (
+                (role === 'masyarakat' && menuAktif === 'Buat Pengaduan') ||
+                (role === 'admin' && menuAktif === 'Form Pengaduan Admin')
+              ) && (
                 <div className="content-card">
                   <h3>
                     {editPengaduanId ? 'Edit Pengaduan' : 'Formulir Pengaduan'}
@@ -1217,15 +1258,15 @@ const tambahPengaduanAdmin = () => {
                       </div>
 
                       <button
-  className="riwayat-buat-button"
-  onClick={() => {
-    setEditPengaduanId(null)
-    setMenuAktif('Buat Pengaduan')
-    ambilKategori()
-  }}
->
-  + Buat Pengaduan
-</button>
+                        className="riwayat-buat-button"
+                        onClick={() => {
+                          setEditPengaduanId(null)
+                          setMenuAktif('Buat Pengaduan')
+                          ambilKategori()
+                        }}
+                      >
+                        + Buat Pengaduan
+                      </button>
                     </div>
 
                     {pesanPengaduan && (
@@ -1335,43 +1376,31 @@ const tambahPengaduanAdmin = () => {
                       </p>
                     </div>
 
-                    
- <div className="admin-action-buttons">
-  <button
-    className="add-complaint-button"
-    onClick={() => {
-      setEditPengaduanId(null)
-      setNamaPelapor('')
-      setAlamatPelapor('')
-      setLokasiKejadian('')
-      setKategoriId('')
-      setDeskripsi('')
-      setFoto(null)
-      setPesanPengaduan('')
-      setDetailPengaduan(null)
-      setMenuAktif('Form Pengaduan Admin')
-      ambilKategori()
-    }}
-  >
-    + Tambah Pengaduan
-  </button>
+                    <div className="admin-action-buttons">
+                      <button
+                        className="add-complaint-button"
+                        onClick={tambahPengaduanAdmin}
+                      >
+                        + Tambah Pengaduan
+                      </button>
 
-  <button
-    className="print-pdf-button"
-    onClick={() => window.print()}
-  >
-    Cetak / PDF
-  </button>
-</div>
-</div>
-              <div className="search-complaint">
-  <input
-    type="text"
-    placeholder="Cari nama, kategori, lokasi, deskripsi, atau status..."
-    value={pencarianPengaduan}
-    onChange={(e) => setPencarianPengaduan(e.target.value)}
-  />
-</div>
+                      <button
+                        className="print-pdf-button"
+                        onClick={() => window.print()}
+                      >
+                        Cetak / PDF
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="search-complaint">
+                    <input
+                      type="text"
+                      placeholder="Cari nama, kategori, lokasi, deskripsi, atau status..."
+                      value={pencarianPengaduan}
+                      onChange={(e) => setPencarianPengaduan(e.target.value)}
+                    />
+                  </div>
 
                   {pesanAdmin && (
                     <p className="form-message">{pesanAdmin}</p>
@@ -1382,74 +1411,73 @@ const tambahPengaduanAdmin = () => {
                   ) : pengaduan.length === 0 ? (
                     <p className="empty-message">Belum ada pengaduan masuk.</p>
                   ) : (
-                        <div className="history-list">
-  {pengaduan
-    .filter((item) => {
-      const kataKunci = pencarianPengaduan.toLowerCase()
+                    <div className="history-list">
+                      {pengaduan
+                        .filter((item) => {
+                          const kataKunci = pencarianPengaduan.toLowerCase()
 
-      return (
-        (item.nama_pelapor || '').toLowerCase().includes(kataKunci) ||
-        (item.kategori_pengaduan?.nama || '').toLowerCase().includes(kataKunci) ||
-        (item.lokasi_kejadian || '').toLowerCase().includes(kataKunci) ||
-        (item.deskripsi || '').toLowerCase().includes(kataKunci) ||
-        (item.status || '').toLowerCase().includes(kataKunci)
-      )
-    })
-    .map((item) => (
-                        <div className="history-item" key={item.id}>
-                          <div className="history-top">
-                            <div>
-                              <h4>{item.kategori_pengaduan?.nama || 'Pengaduan'}</h4>
-                              <small>
-                                {new Date(item.created_at).toLocaleDateString('id-ID', {
-                                  day: 'numeric',
-                                  month: 'long',
-                                  year: 'numeric'
-                                })}
-                              </small>
+                          return (
+                            (item.nama_pelapor || '').toLowerCase().includes(kataKunci) ||
+                            (item.kategori_pengaduan?.nama || '').toLowerCase().includes(kataKunci) ||
+                            (item.lokasi_kejadian || '').toLowerCase().includes(kataKunci) ||
+                            (item.deskripsi || '').toLowerCase().includes(kataKunci) ||
+                            (item.status || '').toLowerCase().includes(kataKunci)
+                          )
+                        })
+                        .map((item) => (
+                          <div className="history-item" key={item.id}>
+                            <div className="history-top">
+                              <div>
+                                <h4>{item.kategori_pengaduan?.nama || 'Pengaduan'}</h4>
+                                <small>
+                                  {new Date(item.created_at).toLocaleDateString('id-ID', {
+                                    day: 'numeric',
+                                    month: 'long',
+                                    year: 'numeric'
+                                  })}
+                                </small>
+                              </div>
+
+                              <span className={`status-badge ${item.status?.toLowerCase()}`}>
+                                {item.status}
+                              </span>
                             </div>
 
-                            <span className={`status-badge ${item.status?.toLowerCase()}`}>
-                              {item.status}
-                            </span>
-                          </div>
+                            <p><strong>Nama Pelapor:</strong> {item.nama_pelapor}</p>
+                            <p><strong>Lokasi:</strong> {item.lokasi_kejadian}</p>
+                            <p><strong>Deskripsi:</strong> {item.deskripsi}</p>
 
-                          <p><strong>Nama Pelapor:</strong> {item.nama_pelapor}</p>
-                          <p><strong>Lokasi:</strong> {item.lokasi_kejadian}</p>
-                          <p><strong>Deskripsi:</strong> {item.deskripsi}</p>
+                            {item.foto_url && (
+                              <FotoBukti
+                                path={item.foto_url}
+                                lihatFoto={lihatFoto}
+                              />
+                            )}
 
-                          {item.foto_url && (
-  <FotoBukti
-    path={item.foto_url}
-    lihatFoto={lihatFoto}
-  />
-)}
-
-                          
                             <div className="history-actions">
-  <button
-    className="dashboard-primary-button"
-    onClick={() => bukaDetailPengaduan(item)}
-  >
-    Lihat Detail
-  </button>
+                              <button
+                                className="dashboard-primary-button"
+                                onClick={() => bukaDetailPengaduan(item)}
+                              >
+                                Lihat Detail
+                              </button>
 
-  <button
-    className="edit-complaint-button"
-    onClick={() => mulaiEditPengaduanAdmin(item)}
-  >
-    Edit
-  </button>
+                              <button
+                                className="edit-complaint-button"
+                                onClick={() => mulaiEditPengaduanAdmin(item)}
+                              >
+                                Edit
+                              </button>
 
-  <button
-    className="delete-complaint-button"
-    onClick={() => hapusPengaduan(item.id)}
-  >
-    Hapus
-  </button>
-</div>
-</div>            
-                      ))}
+                              <button
+                                className="delete-complaint-button"
+                                onClick={() => hapusPengaduan(item.id)}
+                              >
+                                Hapus
+                              </button>
+                            </div>
+                          </div>
+                        ))}
                     </div>
                   )}
                 </div>
@@ -1606,12 +1634,10 @@ const tambahPengaduanAdmin = () => {
                   {pesanAdmin && (
                     <p className="form-message">{pesanAdmin}</p>
                   )}
-
-                  
                 </div>
               )}
 
-              {/* PROFIL */}
+                           {/* PROFIL */}
               {menuAktif === 'Profil Saya' && (
                 <div className="content-card profile-page">
                   <div className="large-profile-icon">
@@ -1626,16 +1652,48 @@ const tambahPengaduanAdmin = () => {
                     Informasi akun yang sedang digunakan.
                   </p>
 
-                  <div className="profile-detail">
-                    <label>Nama</label>
-                    <p>{namaPengguna}</p>
+                  <form onSubmit={handleSimpanNamaProfil}>
+                    <div className="profile-detail">
+                      <label>Nama</label>
+                      {role === 'masyarakat' ? (
+                        <input
+                          type="text"
+                          value={namaProfil}
+                          onChange={(e) => setNamaProfil(e.target.value)}
+                          placeholder="Masukkan nama lengkap"
+                          required
+                        />
+                      ) : (
+                        <p>{namaPengguna}</p>
+                      )}
 
-                    <label>Email</label>
-                    <p>{user?.email}</p>
+                      <label>Email</label>
+                      <p>{user?.email}</p>
 
-                    <label>Jenis Akun</label>
-                    <p>{role === 'admin' ? 'Admin Kelurahan' : 'Masyarakat'}</p>
-                  </div>
+                      <label>Jenis Akun</label>
+                      <p>
+                        {role === 'admin' ? 'Admin Kelurahan' : 'Masyarakat'}
+                      </p>
+                    </div>
+
+                    {role === 'masyarakat' && (
+                      <>
+                        {pesanProfil && (
+                          <p className="form-message">{pesanProfil}</p>
+                        )}
+
+                        <button
+                          type="submit"
+                          className="dashboard-primary-button"
+                          disabled={loadingProfil}
+                        >
+                          {loadingProfil
+                            ? 'Menyimpan...'
+                            : 'Simpan Perubahan'}
+                        </button>
+                      </>
+                    )}
+                  </form>
                 </div>
               )}
 
@@ -1724,11 +1782,11 @@ function RiwayatItem({
         {item.status === 'Menunggu' && (
           <>
             <button
-  className="edit-complaint-button"
-  onClick={() => mulaiEditPengaduan(item)}
->
-  Edit
-</button>
+              className="edit-complaint-button"
+              onClick={() => mulaiEditPengaduan(item)}
+            >
+              Edit
+            </button>
 
             <button
               className="delete-complaint-button"
